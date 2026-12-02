@@ -19,6 +19,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { BASE, DELAY, getToken as _getToken, sleep } from './_shared.mjs';
+import { CORE_CITIES } from './core-cities.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -160,8 +161,32 @@ function buildCityList(countriesData) {
       }
     }
   }
+
+  // The Balkan core (al, xk, mk, me, ba) is not in Diyanet's country catalog,
+  // so it is appended here — without this the yearly refresh skipped the very
+  // cities the app exists for. Catalog entries win on a slug clash.
+  const seen = new Set(cities.map(c => `${c.country}/${c.city}`));
+  for (const c of CORE_CITIES) {
+    if (ONLY_CTRY && c.country !== ONLY_CTRY) continue;
+    if (seen.has(`${c.country}/${c.city}`)) continue;
+    cities.push({
+      country: c.country,
+      countryName: CORE_COUNTRY_NAMES[c.country] || c.country.toUpperCase(),
+      city: c.city,
+      cityName: c.city,
+      districtId: c.cityId,
+    });
+  }
   return cities;
 }
+
+const CORE_COUNTRY_NAMES = {
+  al: 'ALBANIA',
+  xk: 'KOSOVO',
+  mk: 'NORTH MACEDONIA',
+  me: 'MONTENEGRO',
+  ba: 'BOSNIA AND HERZEGOVINA',
+};
 
 function slugify(name) {
   return name
